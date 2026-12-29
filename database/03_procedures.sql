@@ -104,9 +104,15 @@ BEGIN
     -- Copy the cart with current prices first. Inserting straight from a
     -- SELECT on Menu_Items would fail: the stock trigger updates Menu_Items,
     -- and MySQL forbids a trigger changing a table its statement is reading.
+    -- (Primary key: hosted MySQL such as Aiven refuses tables without one.)
     DROP TEMPORARY TABLE IF EXISTS tmp_order_lines;
-    CREATE TEMPORARY TABLE tmp_order_lines AS
-        SELECT c.item_id, c.quantity, m.price AS unit_price
+    CREATE TEMPORARY TABLE tmp_order_lines (
+        item_id     INT PRIMARY KEY,
+        quantity    INT NOT NULL,
+        unit_price  DECIMAL(10,2) NOT NULL
+    );
+    INSERT INTO tmp_order_lines (item_id, quantity, unit_price)
+        SELECT c.item_id, c.quantity, m.price
           FROM Cart c
           JOIN Menu_Items m ON m.item_id = c.item_id
          WHERE c.user_id = p_user_id;

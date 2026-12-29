@@ -22,6 +22,8 @@ server/.venv/bin/python server/init_db.py   # creates the database with demo dat
 server/.venv/bin/python server/app.py       # then open http://127.0.0.1:5000
 ```
 
+To share a demo link or put it online for real, see **[DEPLOY.md](DEPLOY.md)**.
+
 ## Accounts
 
 | Who | Login page | ID | Password | Lands on |

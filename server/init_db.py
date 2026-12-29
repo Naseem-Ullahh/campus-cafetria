@@ -51,6 +51,14 @@ def install(reset=False):
     connection.close()
 
 
+ER_NEED_SUPER_FOR_TRIGGERS = 1419
+
 if __name__ == '__main__':
-    install(reset='--reset' in sys.argv)
+    try:
+        install(reset='--reset' in sys.argv)
+    except pymysql.err.OperationalError as error:
+        if error.args[0] != ER_NEED_SUPER_FOR_TRIGGERS:
+            raise
+        sys.exit('This MySQL user may not create triggers. On a hosted database (e.g. Aiven) turn on\n'
+                 'the setting log_bin_trust_function_creators, then run this again - see DEPLOY.md.')
     print('Database campus_cafeteria is ready.')

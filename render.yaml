@@ -1,0 +1,29 @@
+# Render blueprint: Render reads this when you connect the GitHub repo (see DEPLOY.md).
+# The database settings are filled in on Render's dashboard, never stored here.
+services:
+  - type: web
+    name: signals-cafe
+    runtime: python
+    plan: free
+    buildCommand: pip install -r server/requirements.txt
+    startCommand: gunicorn --chdir server --workers 2 --bind 0.0.0.0:$PORT app:app
+    healthCheckPath: /api/menu
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.7
+      - key: SECURE_COOKIES
+        value: "1"
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DB_NAME
+        value: campus_cafeteria
+      - key: DB_SSL_CA
+        value: /etc/secrets/ca.pem
+      - key: DB_HOST
+        sync: false
+      - key: DB_PORT
+        sync: false
+      - key: DB_USER
+        sync: false
+      - key: DB_PASSWORD
+        sync: false

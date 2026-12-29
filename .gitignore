@@ -9,3 +9,6 @@ server/.env
 
 # Test tooling
 tests/node_modules/
+
+# Hosted database certificate (download your own from the provider)
+*.pem

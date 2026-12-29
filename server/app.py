@@ -47,6 +47,7 @@ def create_app():
         SECRET_KEY=config.SECRET_KEY,
         SESSION_COOKIE_HTTPONLY=True,
         SESSION_COOKIE_SAMESITE='Lax',
+        SESSION_COOKIE_SECURE=config.SECURE_COOKIES,
         PERMANENT_SESSION_LIFETIME=timedelta(days=7),
     )
 
@@ -92,4 +93,4 @@ def create_app():
 app = create_app()
 
 if __name__ == '__main__':
-    app.run(debug=True)
+    app.run(debug=config.DEBUG)
