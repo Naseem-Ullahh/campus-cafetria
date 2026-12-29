@@ -525,12 +525,14 @@ test('receivable: cashier records a cash payment from the customer dialog (no wa
 });
 
 test('receivable: manager waives with a reason, sets a limit and changes billing settings', async () => {
+    let saved = null;                                   // like the real server: later reads return what was saved
     const { page, calls } = await h.open('pages/admin/receivables.html', {
-        'GET /auth/me': me('admin'), 'GET /staff/accounts': receivable([accountRow({ balance: 300 })]),
+        'GET /auth/me': me('admin'),
+        'GET /staff/accounts': () => { const r = receivable([accountRow({ balance: 300 })]); if (saved) r[1].settings = saved; return r; },
         'GET /staff/accounts/10': [200, { account: accountRow({ balance: 300 }), entries: [] }],
         'POST /staff/accounts/10/payments': [201, { account: accountRow(), entries: [] }],
         'PUT /staff/accounts/10': call => [200, { account: accountRow({ monthly_limit: call.body.monthly_limit, uses_default_limit: 0, account_enabled: call.body.account_enabled }), entries: [] }],
-        'PUT /admin/billing-settings': call => [200, { settings: call.body }]
+        'PUT /admin/billing-settings': call => { saved = call.body; return [200, { settings: call.body }]; }
     });
     await page.waitForSelector('#settingsPanel:not([hidden])');
     await page.click('.accounts-table tbody button');
@@ -551,8 +553,11 @@ test('receivable: manager waives with a reason, sets a limit and changes billing
     await page.click('.dialog-close');
 
     await page.click('#settingsPanel summary');
-    await page.$eval('#dueDay', e => { e.value = '5'; });
-    await page.$eval('#defaultLimit', e => { e.value = '8000'; });
+    await page.$eval('#dueDay', e => { e.value = '5'; e.dispatchEvent(new Event('input', { bubbles: true })); });
+    await page.$eval('#defaultLimit', e => { e.value = '8000'; e.dispatchEvent(new Event('input', { bubbles: true })); });
+    await page.evaluate(() => refresh());               // a background refresh must not wipe unsaved edits
+    await wait(300);
+    assert.equal(await page.$eval('#dueDay', e => e.value), '5');
     await page.click('#settingsForm button[type="submit"]');
     await page.waitForFunction(() => document.getElementById('dueDayText').textContent === '5th');
     assert.deepEqual(calls.find(c => c.key === 'PUT /admin/billing-settings').body, { accounts_open: true, due_day: 5, default_monthly_limit: 8000 });

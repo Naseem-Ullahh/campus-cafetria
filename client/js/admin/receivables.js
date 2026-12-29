@@ -6,6 +6,7 @@ let user = null;
 let show = new URLSearchParams(location.search).get('show') || 'owing';
 let openUserId = null;
 let searchTimer = null;
+let settingsEdited = false;     // unsaved changes in the billing settings form - don't overwrite them
 
 const USER_TYPES = { student: 'Student', gc: 'GC', army: 'Army', faculty: 'Faculty', staff: 'Staff' };
 
@@ -35,6 +36,7 @@ document.addEventListener('DOMContentLoaded', async function() {
     document.getElementById('paymentForm').addEventListener('submit', recordPayment);
     document.getElementById('limitForm').addEventListener('submit', saveLimit);
     document.getElementById('settingsForm').addEventListener('submit', saveSettings);
+    document.getElementById('settingsForm').addEventListener('input', () => { settingsEdited = true; });
 
     await refresh();
     setInterval(() => { if (!document.getElementById('accountDialog').open) refresh(); }, 15000);
@@ -115,7 +117,7 @@ function renderAccounts(accounts) {
 function renderSettings(settings) {
     const day = settings.due_day;
     document.getElementById('dueDayText').textContent = day + (day % 10 === 1 && day !== 11 ? 'st' : day % 10 === 2 && day !== 12 ? 'nd' : day % 10 === 3 && day !== 13 ? 'rd' : 'th');
-    if (user.role !== 'admin' || document.getElementById('settingsForm').contains(document.activeElement)) return;
+    if (user.role !== 'admin' || settingsEdited) return;
     document.getElementById('accountsOpen').checked = !!settings.accounts_open;
     document.getElementById('dueDay').value = settings.due_day;
     document.getElementById('defaultLimit').value = Math.round(settings.default_monthly_limit);
@@ -274,7 +276,7 @@ async function saveSettings(event) {
             }
         });
         document.getElementById('settingsError').textContent = '';
-        document.activeElement?.blur();
+        settingsEdited = false;
         renderSettings(settings);
         showToast('Billing settings saved', 'success');
         refresh();
